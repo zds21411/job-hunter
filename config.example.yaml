@@ -1,0 +1,87 @@
+# Job Hunter Configuration
+# Copy this to config.yaml and fill in your details
+
+search:
+  titles:
+    - "Senior Cloud Engineer"
+    - "Senior Systems Engineer"
+    - "Senior Network Engineer"
+    - "Senior System Administrator"
+    - "Senior SysAdmin"
+    - "Cloud Engineer"
+    - "Systems Engineer"
+    - "Network Engineer"
+    - "System Administrator"
+    - "IT Infrastructure Engineer"
+    - "Infrastructure Engineer"
+    - "DevOps Engineer"
+    - "Platform Engineer"
+  
+  keywords:
+    - AWS
+    - Azure
+    - VMware
+    - Windows Server
+    - Active Directory
+    - Terraform
+    - PowerShell
+    - Hyper-V
+    - cloud migration
+    - infrastructure
+  
+  location:
+    zip: "30157"
+    city: "Atlanta"
+    state: "GA"
+    radius_miles: 50
+    remote_preferred: true
+  
+  experience_level: "senior"
+  
+  exclude:
+    - "junior"
+    - "intern"
+    - "entry level"
+    - "help desk"
+    - "desktop support"
+
+boards:
+  indeed:
+    enabled: true
+    interval_minutes: 60
+  linkedin:
+    enabled: true
+    interval_minutes: 120
+  glassdoor:
+    enabled: true
+    interval_minutes: 90
+  remote_ok:
+    enabled: true
+    interval_minutes: 120
+  we_work_remotely:
+    enabled: true
+    interval_minutes: 120
+  hn_who_is_hiring:
+    enabled: true
+    interval_minutes: 360
+
+email:
+  address: ""  # your-email@example.com
+  # Azure AD App Registration (Microsoft Graph API)
+  tenant_id: ""
+  client_id: ""
+  client_secret: ""
+
+notifications:
+  email_alerts: true
+  min_score_for_alert: 70
+
+dashboard:
+  host: "0.0.0.0"
+  port: 5000
+
+resume:
+  path: "resume.txt"
+
+database:
+  path: "job_hunter.db"

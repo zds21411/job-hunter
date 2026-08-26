@@ -1,0 +1,28 @@
+# Config with secrets
+config.yaml
+
+# Database
+*.db
+
+# Virtual environment
+.venv/
+venv/
+
+# Token cache
+.token_cache.json
+
+# Logs
+*.log
+
+# Resume (personal)
+resume.txt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
