@@ -165,7 +165,16 @@ class EmailMonitor:
 
         if keyword_hits >= 3 or (is_recruiter and keyword_hits >= 1):
             # Determine sub-category
-            if any(kw in combined for kw in ["interview", "schedule", "phone screen", "technical"]):
+            # Require active invitation phrasing — not just the word "interview" in boilerplate
+            interview_invite = any(kw in combined for kw in [
+                "schedule an interview", "schedule a call", "schedule time",
+                "invite you to interview", "like to interview", "want to interview",
+                "phone screen", "technical interview", "video interview",
+                "interview invitation", "interview request",
+                "we'd like to", "we would like to", "move forward with you",
+                "next steps", "set up a time", "book a time",
+            ])
+            if interview_invite:
                 category = "interview"
                 confidence = 90
             elif any(kw in combined for kw in ["offer", "congratulations", "pleased to"]):

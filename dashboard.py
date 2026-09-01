@@ -10,7 +10,7 @@ from markupsafe import Markup, escape
 
 from flask import Flask, render_template_string, request, jsonify, redirect, url_for
 
-from tracker import JobTracker, init_db, get_db
+from tracker import JobTracker, init_db, migrate_db, get_db
 from cover_letter import generate_cover_letter
 from scorer import score_job, classify_job, load_config
 
@@ -349,7 +349,7 @@ def cover_letter_view(job_id):
 def emails_view():
     conn = get_db()
     emails = [dict(row) for row in conn.execute(
-        "SELECT * FROM emails ORDER BY received_at DESC LIMIT 50"
+        "SELECT * FROM emails WHERE dismissed = 0 ORDER BY received_at DESC LIMIT 100"
     ).fetchall()]
     conn.close()
 
@@ -357,24 +357,44 @@ def emails_view():
         rows = ""
         for e in emails:
             received = (e.get("received_at") or "")[:16]
+            cat = e.get("category", "")
+            cat_colors = {
+                "interview": "#ffc107", "offer": "#28a745", "rejection": "#dc3545",
+                "confirmation": "#17a2b8", "recruiter_outreach": "#6f42c1", "possible_job": "#4fc3f7",
+            }
+            cat_color = cat_colors.get(cat, "#555")
             rows += f"""<tr>
-                <td><span class="badge badge-status">{escape(e.get('category', ''))}</span></td>
+                <td><span class="badge" style="background:{cat_color};color:{'#333' if cat == 'interview' else '#fff'};">{escape(cat)}</span></td>
                 <td>{escape(e.get('subject', ''))}</td>
                 <td>{escape(e.get('sender', ''))}</td>
                 <td>{received}</td>
+                <td>
+                    <form method="POST" action="/emails/{e['id']}/dismiss" style="display:inline;">
+                        <button class="btn btn-sm btn-danger">Dismiss</button>
+                    </form>
+                </td>
             </tr>"""
         content = f"""
         <h2 style="margin-bottom:16px;">Email Activity</h2>
         <table>
-            <tr><th>Category</th><th>Subject</th><th>From</th><th>Received</th></tr>
+            <tr><th>Category</th><th>Subject</th><th>From</th><th>Received</th><th></th></tr>
             {rows}
         </table>"""
     else:
         content = """
         <h2 style="margin-bottom:16px;">Email Activity</h2>
-        <div class="empty">No job-related emails detected yet. Configure Graph API credentials to enable monitoring.</div>"""
+        <div class="empty">No job-related emails — or all have been dismissed.</div>"""
 
     return render_page("Emails", "emails", content)
+
+
+@app.route("/emails/<int:email_id>/dismiss", methods=["POST"])
+def dismiss_email(email_id):
+    conn = get_db()
+    conn.execute("UPDATE emails SET dismissed = 1 WHERE id = ?", (email_id,))
+    conn.commit()
+    conn.close()
+    return redirect(url_for("emails_view"))
 
 
 @app.route("/logs")
@@ -432,6 +452,7 @@ def api_jobs():
 
 if __name__ == "__main__":
     init_db()
+    migrate_db()
     dashboard_config = config.get("dashboard", {})
     app.run(
         host=dashboard_config.get("host", "0.0.0.0"),

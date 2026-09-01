@@ -9,7 +9,7 @@ import yaml
 from datetime import datetime
 from pathlib import Path
 
-from tracker import JobTracker, init_db, get_db
+from tracker import JobTracker, init_db, migrate_db, get_db
 from scrapers import SCRAPERS
 from scorer import score_job, load_config
 from email_monitor import EmailMonitor
@@ -58,15 +58,31 @@ def run_scraper(scraper_name: str, config: dict) -> list[dict]:
         jobs = scraper.scrape()
 
         new_jobs = []
+        skipped_salary = 0
+        min_salary = config.get("filters", {}).get("min_salary", 120000)
+
         for job_data in jobs:
             # Score the job
             job_data["match_score"] = score_job(job_data, config)
+
+            # Hard salary filter — only reject if salary is explicitly known and below minimum
+            sal_max = job_data.get("salary_max")
+            sal_min = job_data.get("salary_min")
+            # Use the higher of the two values to be generous (e.g. range $80K-$130K passes)
+            best_salary = max(s for s in [sal_max, sal_min] if s) if any([sal_max, sal_min]) else None
+            if best_salary is not None and best_salary < min_salary:
+                skipped_salary += 1
+                logger.debug(f"Filtered (salary ${best_salary:,} < ${min_salary:,}): {job_data.get('title')} @ {job_data.get('company')}")
+                continue
 
             # Try to add (skips duplicates)
             job_id = tracker.add_job(job_data)
             if job_id:
                 job_data["id"] = job_id
                 new_jobs.append(job_data)
+
+        if skipped_salary:
+            logger.info(f"[{scraper_name}] Filtered {skipped_salary} jobs below ${min_salary:,} salary")
 
         # Update scrape log
         conn.execute("""
@@ -190,6 +206,7 @@ def run_continuous(config: dict):
 def main():
     """CLI entry point."""
     init_db()
+    migrate_db()
     config = load_app_config()
 
     if len(sys.argv) < 2:

@@ -68,6 +68,7 @@ def init_db():
             job_id INTEGER,
             category TEXT DEFAULT 'unclassified',
             read_status BOOLEAN DEFAULT 0,
+            dismissed BOOLEAN DEFAULT 0,
             created_at TEXT DEFAULT (datetime('now')),
             FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE SET NULL
         );
@@ -230,6 +231,19 @@ class JobTracker:
         return [dict(row) for row in rows]
 
 
+def migrate_db():
+    """Apply incremental schema migrations to existing databases."""
+    conn = get_db()
+    # Add dismissed column if it doesn't exist (migration for existing installs)
+    existing = [row[1] for row in conn.execute("PRAGMA table_info(emails)").fetchall()]
+    if "dismissed" not in existing:
+        conn.execute("ALTER TABLE emails ADD COLUMN dismissed BOOLEAN DEFAULT 0")
+        conn.commit()
+        print("Migration: added 'dismissed' column to emails table")
+    conn.close()
+
+
 if __name__ == "__main__":
     init_db()
+    migrate_db()
     print(f"Database initialized at {DB_PATH}")
